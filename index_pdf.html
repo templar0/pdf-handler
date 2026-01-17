@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI PDF 문서 요약</title>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            animation: fadeIn 0.5s ease;
+        }
+
+        /* Header Section */
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            color: white;
+        }
+
+        .app-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .app-subtitle {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            font-weight: 300;
+        }
+
+        .header-actions {
+            margin-top: 20px;
+        }
+
+        .settings-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            padding: 10px 24px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            backdrop-filter: blur(10px);
+        }
+
+        .settings-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            border-color: rgba(255, 255, 255, 0.5);
+            transform: translateY(-2px);
+        }
+
+        /* Upload Section */
+        .upload-section {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            margin-bottom: 30px;
+        }
+
+        .dropzone {
+            border: 3px dashed #ddd;
+            border-radius: 15px;
+            padding: 60px 30px;
+            text-align: center;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            background: #fafafa;
+        }
+
+        .dropzone:hover {
+            border-color: #667eea;
+            background: #f5f7ff;
+        }
+
+        .dropzone.drag-over {
+            border-color: #667eea;
+            background: #f0f4ff;
+            transform: scale(1.02);
+        }
+
+        .dropzone-icon {
+            font-size: 4rem;
+            margin-bottom: 20px;
+            opacity: 0.5;
+        }
+
+        .dropzone-text {
+            font-size: 1.2rem;
+            color: #666;
+            margin-bottom: 15px;
+            font-weight: 500;
+        }
+
+        .dropzone-hint {
+            font-size: 0.9rem;
+            color: #999;
+            margin-bottom: 25px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 32px;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .upload-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        /* File Info */
+        .file-info {
+            display: none;
+            margin-top: 20px;
+            padding: 20px;
+            background: #f5f7ff;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .file-info.active {
+            display: block;
+        }
+
+        .file-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 1.05rem;
+        }
+
+        .file-details {
+            font-size: 0.9rem;
+            color: #666;
+        }
+
+        /* Progress Section */
+        .progress-section {
+            display: none;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            margin-bottom: 30px;
+            animation: slideIn 0.5s ease;
+        }
+
+        .progress-section.active {
+            display: block;
+        }
+
+        .progress-steps {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            position: relative;
+        }
+
+        .progress-step {
+            flex: 1;
+            text-align: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .step-icon {
+            width: 60px;
+            height: 60px;
+            background: #f0f0f0;
+            border-radius: 50%;
+            margin: 0 auto 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.8rem;
+            transition: all 0.3s ease;
+        }
+
+        .progress-step.active .step-icon {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            animation: pulse 1.5s ease infinite;
+        }
+
+        .progress-step.completed .step-icon {
+            background: #4caf50;
+            color: white;
+        }
+
+        .step-label {
+            font-size: 0.9rem;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .progress-step.active .step-label {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .progress-bar-container {
+            height: 8px;
+            background: #f0f0f0;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-top: 30px;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            width: 0%;
+            transition: width 0.5s ease;
+            border-radius: 10px;
+        }
+
+        .progress-text {
+            text-align: center;
+            margin-top: 15px;
+            color: #666;
+            font-size: 0.95rem;
+        }
+
+        /* Result Section */
+        .result-section {
+            display: none;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            margin-bottom: 30px;
+            animation: slideIn 0.5s ease;
+        }
+
+        .result-section.active {
+            display: block;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+
+        .result-title {
+            font-size: 1.8rem;
+            color: #333;
+            font-weight: 700;
+        }
+
+        .new-upload-btn {
+            background: #f0f0f0;
+            color: #666;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .new-upload-btn:hover {
+            background: #e0e0e0;
+        }
+
+        .result-card {
+            margin-bottom: 25px;
+            padding: 25px;
+            background: #f9fafb;
+            border-radius: 15px;
+            border-left: 4px solid #667eea;
+        }
+
+        .result-card-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #667eea;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .result-card-content {
+            color: #333;
+            line-height: 1.8;
+            font-size: 1rem;
+        }
+
+        .keywords-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .keyword-tag {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: 500;
+        }
+
+        .category-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #4caf50;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .file-meta {
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .meta-item {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .meta-label {
+            font-weight: 600;
+            color: #333;
+        }
+
+        /* History Section */
+        .history-section {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .history-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .clear-history-btn {
+            background: #f44336;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .clear-history-btn:hover {
+            background: #d32f2f;
+            transform: translateY(-2px);
+        }
+
+        .history-list {
+            max-height: 500px;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .history-list::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .history-list::-webkit-scrollbar-track {
+            background: #f0f0f0;
+            border-radius: 10px;
+        }
+
+        .history-list::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 10px;
+        }
+
+        .history-item {
+            background: #f9fafb;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            border: 2px solid #f0f0f0;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .history-item:hover {
+            border-color: #667eea;
+            transform: translateX(5px);
+        }
+
+        .history-item-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .history-filename {
+            font-weight: 600;
+            color: #333;
+            font-size: 1rem;
+        }
+
+        .history-date {
+            font-size: 0.85rem;
+            color: #999;
+        }
+
+        .history-summary {
+            color: #666;
+            font-size: 0.9rem;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        .history-keywords {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .history-keyword {
+            background: #e8eaf6;
+            color: #667eea;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+        }
+
+        .empty-history {
+            text-align: center;
+            color: #999;
+            padding: 60px 20px;
+            font-size: 1.05rem;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 1000;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal.active {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            max-width: 500px;
+            width: 90%;
+            animation: slideUp 0.3s ease;
+        }
+
+        .modal-header {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 25px;
+        }
+
+        .modal-body {
+            margin-bottom: 25px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .form-hint {
+            font-size: 0.85rem;
+            color: #999;
+            margin-top: 6px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+
+        .modal-btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 25px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .modal-btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .modal-btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        .modal-btn-secondary {
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        .modal-btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        /* Error Message */
+        .error-message {
+            display: none;
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border-left: 4px solid #c62828;
+            animation: shake 0.5s ease;
+        }
+
+        .error-message.active {
+            display: block;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .container {
+                padding: 0;
+            }
+
+            .app-title {
+                font-size: 2rem;
+            }
+
+            .upload-section,
+            .progress-section,
+            .result-section,
+            .history-section {
+                padding: 25px;
+                border-radius: 15px;
+            }
+
+            .dropzone {
+                padding: 40px 20px;
+            }
+
+            .dropzone-icon {
+                font-size: 3rem;
+            }
+
+            .result-title {
+                font-size: 1.5rem;
+            }
+
+            .progress-steps {
+                flex-direction: column;
+                gap: 20px;
+            }
+
+            .step-icon {
+                width: 50px;
+                height: 50px;
+                font-size: 1.5rem;
+            }
+
+            .modal-content {
+                padding: 30px 20px;
+            }
+
+            .file-meta {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 10px;
+            }
+
+            .app-title {
+                font-size: 1.7rem;
+            }
+
+            .app-subtitle {
+                font-size: 0.95rem;
+            }
+
+            .upload-section,
+            .progress-section,
+            .result-section,
+            .history-section {
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1 class="app-title">AI PDF 문서 요약</h1>
+            <p class="app-subtitle">PDF 파일을 업로드하면 AI가 핵심 내용을 요약해드립니다</p>
+            <div class="header-actions">
+                <button class="settings-btn" id="settingsBtn">⚙️ API 키 설정</button>
+            </div>
+        </div>
+
+        <!-- Upload Section -->
+        <div class="upload-section" id="uploadSection">
+            <div class="dropzone" id="dropzone">
+                <div class="dropzone-icon">📄</div>
+                <div class="dropzone-text">PDF 파일을 드래그하여 놓으세요</div>
+                <div class="dropzone-hint">또는</div>
+                <button class="upload-btn" id="selectFileBtn">파일 선택</button>
+                <input type="file" id="fileInput" class="file-input" accept=".pdf,application/pdf">
+            </div>
+
+            <div class="file-info" id="fileInfo">
+                <div class="file-name" id="fileName"></div>
+                <div class="file-details" id="fileDetails"></div>
+            </div>
+
+            <div class="error-message" id="errorMessage"></div>
+        </div>
+
+        <!-- Progress Section -->
+        <div class="progress-section" id="progressSection">
+            <div class="progress-steps">
+                <div class="progress-step" id="step1">
+                    <div class="step-icon">📤</div>
+                    <div class="step-label">파일 업로드</div>
+                </div>
+                <div class="progress-step" id="step2">
+                    <div class="step-icon">📖</div>
+                    <div class="step-label">텍스트 추출</div>
+                </div>
+                <div class="progress-step" id="step3">
+                    <div class="step-icon">🤖</div>
+                    <div class="step-label">AI 요약</div>
+                </div>
+            </div>
+
+            <div class="progress-bar-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+
+            <div class="progress-text" id="progressText">처리 중...</div>
+        </div>
+
+        <!-- Result Section -->
+        <div class="result-section" id="resultSection">
+            <div class="result-header">
+                <h2 class="result-title">요약 결과</h2>
+                <button class="new-upload-btn" id="newUploadBtn">새 파일 업로드</button>
+            </div>
+
+            <div class="result-card">
+                <div class="result-card-title">📝 요약</div>
+                <div class="result-card-content" id="summaryText"></div>
+            </div>
+
+            <div class="result-card">
+                <div class="result-card-title">🔑 키워드</div>
+                <div class="keywords-list" id="keywordsList"></div>
+            </div>
+
+            <div class="result-card">
+                <div class="result-card-title">📂 카테고리</div>
+                <div class="category-badge" id="categoryBadge"></div>
+            </div>
+
+            <div class="file-meta">
+                <div class="meta-item">
+                    <span class="meta-label">파일명:</span>
+                    <span id="metaFilename"></span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">파일 크기:</span>
+                    <span id="metaFilesize"></span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">페이지 수:</span>
+                    <span id="metaPages"></span>
+                </div>
+                <div class="meta-item">
+                    <span class="meta-label">단어 수:</span>
+                    <span id="metaWordcount"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- History Section -->
+        <div class="history-section">
+            <div class="history-header">
+                <h2 class="history-title">📚 요약 히스토리</h2>
+                <button class="clear-history-btn" id="clearHistoryBtn" style="display: none;">전체 삭제</button>
+            </div>
+            <div class="history-list" id="historyList">
+                <div class="empty-history">아직 요약한 문서가 없습니다</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- API Key Settings Modal -->
+    <div class="modal" id="settingsModal">
+        <div class="modal-content">
+            <div class="modal-header">API 키 설정</div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label" for="apiKeyInput">OpenRouter API Key</label>
+                    <input
+                        type="password"
+                        id="apiKeyInput"
+                        class="form-input"
+                        placeholder="sk-or-v1-..."
+                    >
+                    <div class="form-hint">API 키는 브라우저에 안전하게 저장됩니다</div>
+                </div>
+            </div>
+            <div class="modal-actions">
+                <button class="modal-btn modal-btn-secondary" id="cancelBtn">취소</button>
+                <button class="modal-btn modal-btn-primary" id="saveApiKeyBtn">저장</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PDF.js Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+
+    <script>
+        // ============================================================================
+        // FILE HANDLER MODULE
+        // ============================================================================
+        const FileHandler = {
+            MAX_FILE_SIZE: 10 * 1024 * 1024,
+            ALLOWED_TYPES: ['application/pdf'],
+
+            validateFile(file) {
+                if (!file) {
+                    return {
+                        success: false,
+                        error: '파일이 선택되지 않았습니다.'
+                    };
+                }
+
+                if (!this.ALLOWED_TYPES.includes(file.type)) {
+                    return {
+                        success: false,
+                        error: 'PDF 파일만 업로드 가능합니다.'
+                    };
+                }
+
+                if (file.size > this.MAX_FILE_SIZE) {
+                    return {
+                        success: false,
+                        error: `파일 크기가 너무 큽니다. 최대 ${this.formatFileSize(this.MAX_FILE_SIZE)}까지 업로드 가능합니다.`
+                    };
+                }
+
+                const fileName = file.name.toLowerCase();
+                if (!fileName.endsWith('.pdf')) {
+                    return {
+                        success: false,
+                        error: 'PDF 파일 확장자가 아닙니다.'
+                    };
+                }
+
+                return {
+                    success: true,
+                    file: file,
+                    size: file.size,
+                    name: file.name
+                };
+            },
+
+            readFileAsArrayBuffer(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+
+                    reader.onload = (event) => {
+                        resolve(event.target.result);
+                    };
+
+                    reader.onerror = (error) => {
+                        reject(new Error('파일 읽기 실패: ' + error.message));
+                    };
+
+                    reader.onabort = () => {
+                        reject(new Error('파일 읽기가 중단되었습니다.'));
+                    };
+
+                    try {
+                        reader.readAsArrayBuffer(file);
+                    } catch (error) {
+                        reject(new Error('파일 읽기 시작 실패: ' + error.message));
+                    }
+                });
+            },
+
+            formatFileSize(bytes) {
+                if (bytes === 0) return '0 Bytes';
+
+                const k = 1024;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+
+                return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i];
+            }
+        };
+
+        // ============================================================================
+        // PDF TEXT EXTRACTOR MODULE
+        // ============================================================================
+        const PDFTextExtractor = {
+            initialize() {
+                if (typeof pdfjsLib === 'undefined') {
+                    throw new Error('PDF.js 라이브러리가 로드되지 않았습니다.');
+                }
+
+                pdfjsLib.GlobalWorkerOptions.workerSrc =
+                    'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+            },
+
+            async extract(arrayBuffer, onProgress = null) {
+                try {
+                    this.initialize();
+
+                    const loadingTask = pdfjsLib.getDocument({ data: arrayBuffer });
+                    const pdf = await loadingTask.promise;
+
+                    const totalPages = pdf.numPages;
+                    const pageTexts = [];
+                    let fullText = '';
+
+                    for (let pageNum = 1; pageNum <= totalPages; pageNum++) {
+                        try {
+                            const page = await pdf.getPage(pageNum);
+                            const pageText = await this.getPageText(page);
+
+                            pageTexts.push({
+                                pageNumber: pageNum,
+                                text: pageText
+                            });
+
+                            fullText += pageText + '\n\n';
+
+                            if (onProgress && typeof onProgress === 'function') {
+                                onProgress(pageNum, totalPages, pageText);
+                            }
+
+                        } catch (pageError) {
+                            console.error(`페이지 ${pageNum} 처리 중 오류:`, pageError);
+
+                            pageTexts.push({
+                                pageNumber: pageNum,
+                                text: `[페이지 ${pageNum} 텍스트 추출 실패]`,
+                                error: pageError.message
+                            });
+
+                            fullText += `[페이지 ${pageNum} 텍스트 추출 실패]\n\n`;
+                        }
+                    }
+
+                    return {
+                        success: true,
+                        totalPages: totalPages,
+                        fullText: fullText.trim(),
+                        pageTexts: pageTexts,
+                        extractedAt: new Date().toISOString()
+                    };
+
+                } catch (error) {
+                    console.error('PDF 텍스트 추출 실패:', error);
+
+                    return {
+                        success: false,
+                        error: error.message || 'PDF 처리 중 오류가 발생했습니다.',
+                        fullText: '',
+                        pageTexts: []
+                    };
+                }
+            },
+
+            async getPageText(page) {
+                try {
+                    const textContent = await page.getTextContent();
+
+                    let pageText = '';
+                    let lastY = null;
+
+                    textContent.items.forEach(item => {
+                        const currentY = item.transform[5];
+
+                        if (lastY !== null && Math.abs(currentY - lastY) > 5) {
+                            pageText += '\n';
+                        }
+
+                        pageText += item.str;
+
+                        if (item.str && !item.str.match(/\s$/)) {
+                            pageText += ' ';
+                        }
+
+                        lastY = currentY;
+                    });
+
+                    return pageText.trim();
+
+                } catch (error) {
+                    throw new Error(`페이지 텍스트 추출 실패: ${error.message}`);
+                }
+            }
+        };
+
+        // ============================================================================
+        // PDF HANDLER CLASS
+        // ============================================================================
+        class PDFHandler {
+            constructor() {
+                this.currentFile = null;
+                this.extractedData = null;
+            }
+
+            async processFile(file, onProgress = null) {
+                try {
+                    const validation = FileHandler.validateFile(file);
+                    if (!validation.success) {
+                        return {
+                            success: false,
+                            error: validation.error
+                        };
+                    }
+
+                    this.currentFile = file;
+
+                    let arrayBuffer;
+                    try {
+                        arrayBuffer = await FileHandler.readFileAsArrayBuffer(file);
+                    } catch (error) {
+                        return {
+                            success: false,
+                            error: error.message
+                        };
+                    }
+
+                    const extractionResult = await PDFTextExtractor.extract(
+                        arrayBuffer,
+                        onProgress
+                    );
+
+                    if (!extractionResult.success) {
+                        return {
+                            success: false,
+                            error: extractionResult.error
+                        };
+                    }
+
+                    this.extractedData = {
+                        fileName: file.name,
+                        fileSize: FileHandler.formatFileSize(file.size),
+                        fileSizeBytes: file.size,
+                        ...extractionResult
+                    };
+
+                    return {
+                        success: true,
+                        data: this.extractedData
+                    };
+
+                } catch (error) {
+                    console.error('PDF 처리 중 오류:', error);
+                    return {
+                        success: false,
+                        error: '예상치 못한 오류가 발생했습니다: ' + error.message
+                    };
+                }
+            }
+
+            getExtractedData() {
+                return this.extractedData;
+            }
+
+            clear() {
+                this.currentFile = null;
+                this.extractedData = null;
+            }
+        }
+
+        // ============================================================================
+        // API CLIENT MODULE
+        // ============================================================================
+        const APIClient = {
+            endpoint: 'https://openrouter.ai/api/v1/chat/completions',
+            model: 'google/gemma-3-27b-it:free',
+            maxTokensPerChunk: 6000,
+            maxRetries: 3,
+            retryDelay: 1000,
+
+            storageKeys: {
+                apiKey: 'pdf_summarizer_api_key'
+            },
+
+            async summarize(text, apiKey = null) {
+                try {
+                    const key = apiKey || this.getStoredApiKey();
+                    if (!key) {
+                        throw new Error('API 키가 설정되지 않았습니다.');
+                    }
+
+                    if (!text || text.trim().length === 0) {
+                        throw new Error('요약할 텍스트가 비어있습니다.');
+                    }
+
+                    const estimatedTokens = this.estimateTokens(text);
+                    console.log(`Estimated tokens: ${estimatedTokens}`);
+
+                    let result;
+                    if (estimatedTokens > this.maxTokensPerChunk) {
+                        console.log('Text too long, using chunked processing...');
+                        result = await this.summarizeInChunks(text, key);
+                    } else {
+                        console.log('Processing text directly...');
+                        result = await this.summarizeSingle(text, key);
+                    }
+
+                    return result;
+                } catch (error) {
+                    console.error('Summarization error:', error);
+                    throw this.handleError(error);
+                }
+            },
+
+            async summarizeSingle(text, apiKey) {
+                const prompt = this.buildPrompt(text);
+                const response = await this.makeApiRequest(prompt, apiKey);
+                return this.parseResponse(response);
+            },
+
+            async summarizeInChunks(text, apiKey) {
+                const chunks = this.splitIntoChunks(text);
+                console.log(`Split text into ${chunks.length} chunks`);
+
+                const chunkSummaries = [];
+                for (let i = 0; i < chunks.length; i++) {
+                    console.log(`Processing chunk ${i + 1}/${chunks.length}...`);
+                    try {
+                        const prompt = this.buildChunkPrompt(chunks[i], i + 1, chunks.length);
+                        const response = await this.makeApiRequest(prompt, apiKey);
+                        const parsed = this.parseResponse(response);
+                        chunkSummaries.push(parsed);
+
+                        if (i < chunks.length - 1) {
+                            await this.sleep(500);
+                        }
+                    } catch (error) {
+                        console.error(`Error processing chunk ${i + 1}:`, error);
+                        chunkSummaries.push({
+                            summary: `[청크 ${i + 1} 처리 실패]`,
+                            keywords: [],
+                            category: '알 수 없음'
+                        });
+                    }
+                }
+
+                return await this.combineSummaries(chunkSummaries, apiKey);
+            },
+
+            async makeApiRequest(prompt, apiKey, retryCount = 0) {
+                try {
+                    const response = await fetch(this.endpoint, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${apiKey}`,
+                            'HTTP-Referer': window.location.origin || 'https://localhost',
+                            'X-Title': 'AI PDF Summarizer'
+                        },
+                        body: JSON.stringify({
+                            model: this.model,
+                            messages: [
+                                {
+                                    role: 'user',
+                                    content: prompt
+                                }
+                            ],
+                            temperature: 0.3,
+                            max_tokens: 2000,
+                            top_p: 0.9,
+                            frequency_penalty: 0.0,
+                            presence_penalty: 0.0
+                        })
+                    });
+
+                    if (!response.ok) {
+                        const errorData = await response.json().catch(() => ({}));
+
+                        if (response.status === 429 && retryCount < this.maxRetries) {
+                            const delay = this.retryDelay * Math.pow(2, retryCount);
+                            console.log(`Rate limited. Retrying in ${delay}ms...`);
+                            await this.sleep(delay);
+                            return this.makeApiRequest(prompt, apiKey, retryCount + 1);
+                        }
+
+                        throw new Error(errorData.error?.message || `API 요청 실패: ${response.status}`);
+                    }
+
+                    const data = await response.json();
+
+                    if (!data.choices || !data.choices[0] || !data.choices[0].message) {
+                        throw new Error('API 응답 형식이 올바르지 않습니다.');
+                    }
+
+                    return data.choices[0].message.content;
+                } catch (error) {
+                    if (retryCount < this.maxRetries && this.isRetriableError(error)) {
+                        const delay = this.retryDelay * Math.pow(2, retryCount);
+                        console.log(`Request failed. Retrying in ${delay}ms...`);
+                        await this.sleep(delay);
+                        return this.makeApiRequest(prompt, apiKey, retryCount + 1);
+                    }
+                    throw error;
+                }
+            },
+
+            buildPrompt(text) {
+                return `다음 텍스트를 분석하여 요약해주세요. 반드시 JSON 형식으로만 응답하세요.
+
+텍스트:
+"""
+${text}
+"""
+
+다음 형식의 JSON으로 응답하세요:
+{
+    "summary": "핵심 내용을 3-5문장으로 요약 (한국어)",
+    "keywords": ["키워드1", "키워드2", "키워드3", "키워드4", "키워드5"],
+    "category": "문서의 주요 카테고리",
+    "wordCount": 원본 텍스트의 대략적인 단어 수
+}
+
+주의사항:
+1. summary는 반드시 한국어로 작성하고, 문서의 핵심 내용을 포함해야 합니다.
+2. keywords는 텍스트에서 가장 중요한 5개 키워드를 추출하세요.
+3. JSON 형식 외의 다른 텍스트는 포함하지 마세요.`;
+            },
+
+            buildChunkPrompt(chunk, chunkIndex, totalChunks) {
+                return `다음은 긴 문서의 일부입니다 (${chunkIndex}/${totalChunks}). 이 부분을 요약해주세요.
+
+텍스트:
+"""
+${chunk}
+"""
+
+다음 형식의 JSON으로 응답하세요:
+{
+    "summary": "이 부분의 핵심 내용 요약 (2-3문장)",
+    "keywords": ["주요 키워드 3-5개"],
+    "category": "이 부분의 주제"
+}`;
+            },
+
+            async combineSummaries(chunkSummaries, apiKey) {
+                const combinedText = chunkSummaries
+                    .map((summary, index) => `[부분 ${index + 1}] ${summary.summary}`)
+                    .join('\n\n');
+
+                const allKeywords = [...new Set(chunkSummaries.flatMap(s => s.keywords || []))];
+
+                const prompt = `다음은 긴 문서를 여러 부분으로 나누어 요약한 결과입니다. 최종 요약을 만들어주세요.
+
+부분 요약들:
+"""
+${combinedText}
+"""
+
+추출된 키워드: ${allKeywords.join(', ')}
+
+다음 형식의 JSON으로 응답하세요:
+{
+    "summary": "전체 문서의 핵심 내용을 5-7문장으로 종합 요약",
+    "keywords": ["가장 중요한 키워드 5-7개"],
+    "category": "전체 문서의 주요 카테고리",
+    "wordCount": ${chunkSummaries.reduce((sum, s) => sum + (s.wordCount || 0), 0)}
+}`;
+
+                const response = await this.makeApiRequest(prompt, apiKey);
+                return this.parseResponse(response);
+            },
+
+            parseResponse(response) {
+                try {
+                    const jsonMatch = response.match(/\{[\s\S]*\}/);
+                    if (!jsonMatch) {
+                        throw new Error('응답에서 JSON을 찾을 수 없습니다.');
+                    }
+
+                    const parsed = JSON.parse(jsonMatch[0]);
+
+                    if (!parsed.summary || !parsed.keywords || !parsed.category) {
+                        throw new Error('응답 형식이 올바르지 않습니다.');
+                    }
+
+                    if (!Array.isArray(parsed.keywords)) {
+                        parsed.keywords = [];
+                    }
+
+                    if (typeof parsed.wordCount !== 'number') {
+                        parsed.wordCount = 0;
+                    }
+
+                    return parsed;
+                } catch (error) {
+                    console.error('Response parsing error:', error);
+                    console.error('Raw response:', response);
+
+                    return {
+                        summary: '요약을 생성할 수 없습니다. 응답 형식 오류가 발생했습니다.',
+                        keywords: [],
+                        category: '알 수 없음',
+                        wordCount: 0,
+                        error: error.message
+                    };
+                }
+            },
+
+            splitIntoChunks(text) {
+                const estimatedTokens = this.estimateTokens(text);
+                const numChunks = Math.ceil(estimatedTokens / this.maxTokensPerChunk);
+
+                const charsPerChunk = Math.ceil(text.length / numChunks);
+                const chunks = [];
+
+                for (let i = 0; i < numChunks; i++) {
+                    const start = i * charsPerChunk;
+                    let end = Math.min(start + charsPerChunk, text.length);
+
+                    if (end < text.length) {
+                        const nextPeriod = text.indexOf('.', end);
+                        const nextNewline = text.indexOf('\n', end);
+
+                        if (nextPeriod > 0 && nextPeriod < end + 200) {
+                            end = nextPeriod + 1;
+                        } else if (nextNewline > 0 && nextNewline < end + 200) {
+                            end = nextNewline + 1;
+                        }
+                    }
+
+                    chunks.push(text.slice(start, end).trim());
+                }
+
+                return chunks.filter(chunk => chunk.length > 0);
+            },
+
+            estimateTokens(text) {
+                const koreanChars = (text.match(/[\u3131-\uD79D]/g) || []).length;
+                const otherChars = text.length - koreanChars;
+                return Math.ceil(koreanChars / 2 + otherChars / 4);
+            },
+
+            storeApiKey(apiKey) {
+                try {
+                    localStorage.setItem(this.storageKeys.apiKey, apiKey);
+                    console.log('API key stored successfully');
+                } catch (error) {
+                    console.error('Failed to store API key:', error);
+                    throw new Error('API 키 저장에 실패했습니다.');
+                }
+            },
+
+            getStoredApiKey() {
+                try {
+                    return localStorage.getItem(this.storageKeys.apiKey);
+                } catch (error) {
+                    console.error('Failed to retrieve API key:', error);
+                    return null;
+                }
+            },
+
+            handleError(error) {
+                if (error.message.includes('API 키')) {
+                    return new Error('API 키 오류: ' + error.message);
+                } else if (error.message.includes('429') || error.message.includes('rate limit')) {
+                    return new Error('요청 한도 초과: 잠시 후 다시 시도해주세요.');
+                } else if (error.message.includes('401') || error.message.includes('403')) {
+                    return new Error('인증 실패: API 키를 확인해주세요.');
+                } else if (error.message.includes('network') || error.message.includes('fetch')) {
+                    return new Error('네트워크 오류: 인터넷 연결을 확인해주세요.');
+                } else {
+                    return new Error('요약 실패: ' + error.message);
+                }
+            },
+
+            isRetriableError(error) {
+                const retriablePatterns = ['network', 'fetch', 'timeout', 'ECONNRESET', 'ETIMEDOUT'];
+                return retriablePatterns.some(pattern =>
+                    error.message.toLowerCase().includes(pattern.toLowerCase())
+                );
+            },
+
+            sleep(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+        };
+
+        // ============================================================================
+        // APPLICATION STATE & UI CONTROLLER
+        // ============================================================================
+        const App = {
+            pdfHandler: new PDFHandler(),
+            currentResult: null,
+
+            init() {
+                this.setupEventListeners();
+                this.loadHistory();
+                this.checkApiKey();
+            },
+
+            setupEventListeners() {
+                const dropzone = document.getElementById('dropzone');
+                const fileInput = document.getElementById('fileInput');
+                const selectFileBtn = document.getElementById('selectFileBtn');
+                const settingsBtn = document.getElementById('settingsBtn');
+                const cancelBtn = document.getElementById('cancelBtn');
+                const saveApiKeyBtn = document.getElementById('saveApiKeyBtn');
+                const newUploadBtn = document.getElementById('newUploadBtn');
+                const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+                ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+                    dropzone.addEventListener(eventName, (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                    });
+                });
+
+                dropzone.addEventListener('dragenter', () => {
+                    dropzone.classList.add('drag-over');
+                });
+
+                dropzone.addEventListener('dragleave', (e) => {
+                    if (e.target === dropzone) {
+                        dropzone.classList.remove('drag-over');
+                    }
+                });
+
+                dropzone.addEventListener('drop', (e) => {
+                    dropzone.classList.remove('drag-over');
+                    const files = e.dataTransfer.files;
+                    if (files.length > 0) {
+                        this.handleFileSelection(files[0]);
+                    }
+                });
+
+                selectFileBtn.addEventListener('click', () => {
+                    fileInput.click();
+                });
+
+                fileInput.addEventListener('change', (e) => {
+                    if (e.target.files.length > 0) {
+                        this.handleFileSelection(e.target.files[0]);
+                    }
+                });
+
+                settingsBtn.addEventListener('click', () => {
+                    this.openSettingsModal();
+                });
+
+                cancelBtn.addEventListener('click', () => {
+                    this.closeSettingsModal();
+                });
+
+                saveApiKeyBtn.addEventListener('click', () => {
+                    this.saveApiKey();
+                });
+
+                newUploadBtn.addEventListener('click', () => {
+                    this.resetUpload();
+                });
+
+                clearHistoryBtn.addEventListener('click', () => {
+                    this.clearHistory();
+                });
+            },
+
+            async handleFileSelection(file) {
+                this.hideError();
+
+                const fileInfo = document.getElementById('fileInfo');
+                const fileName = document.getElementById('fileName');
+                const fileDetails = document.getElementById('fileDetails');
+
+                fileName.textContent = file.name;
+                fileDetails.textContent = `크기: ${FileHandler.formatFileSize(file.size)} | 형식: PDF`;
+                fileInfo.classList.add('active');
+
+                await this.processFile(file);
+            },
+
+            async processFile(file) {
+                const uploadSection = document.getElementById('uploadSection');
+                const progressSection = document.getElementById('progressSection');
+
+                uploadSection.style.display = 'none';
+                progressSection.classList.add('active');
+
+                this.updateProgress(1, 'active', 33, '파일 업로드 중...');
+
+                await this.sleep(500);
+
+                this.updateProgress(1, 'completed', 33, '파일 업로드 완료');
+                this.updateProgress(2, 'active', 50, 'PDF 텍스트 추출 중...');
+
+                const result = await this.pdfHandler.processFile(file, (pageNum, totalPages) => {
+                    const progress = 33 + Math.floor((pageNum / totalPages) * 33);
+                    this.updateProgress(2, 'active', progress, `페이지 ${pageNum}/${totalPages} 추출 중...`);
+                });
+
+                if (!result.success) {
+                    this.showError(result.error);
+                    this.resetUpload();
+                    return;
+                }
+
+                // 추출된 텍스트가 비어있는지 확인
+                const extractedText = result.data.fullText ? result.data.fullText.trim() : '';
+                console.log('추출된 텍스트 길이:', extractedText.length);
+                console.log('추출된 텍스트 미리보기:', extractedText.substring(0, 500));
+
+                if (!extractedText || extractedText.length < 50) {
+                    this.showError('PDF에서 텍스트를 추출할 수 없습니다. 이미지 기반 PDF이거나 텍스트가 너무 적습니다. (추출된 글자 수: ' + extractedText.length + ')');
+                    this.resetUpload();
+                    return;
+                }
+
+                this.updateProgress(2, 'completed', 66, `텍스트 추출 완료 (${extractedText.length}자)`);
+                this.updateProgress(3, 'active', 70, 'AI 요약 생성 중...');
+
+                try {
+                    const summary = await APIClient.summarize(extractedText);
+
+                    this.updateProgress(3, 'completed', 100, '요약 완료!');
+
+                    await this.sleep(500);
+
+                    this.currentResult = {
+                        ...result.data,
+                        summary: summary
+                    };
+
+                    this.displayResult(this.currentResult);
+                    this.saveToHistory(this.currentResult);
+
+                } catch (error) {
+                    this.showError(error.message);
+                    this.resetUpload();
+                }
+            },
+
+            updateProgress(stepNumber, status, percentage, text) {
+                const step = document.getElementById(`step${stepNumber}`);
+                step.className = `progress-step ${status}`;
+
+                const progressBar = document.getElementById('progressBar');
+                progressBar.style.width = `${percentage}%`;
+
+                const progressText = document.getElementById('progressText');
+                progressText.textContent = text;
+            },
+
+            displayResult(result) {
+                const progressSection = document.getElementById('progressSection');
+                const resultSection = document.getElementById('resultSection');
+
+                progressSection.classList.remove('active');
+                resultSection.classList.add('active');
+
+                document.getElementById('summaryText').textContent = result.summary.summary;
+                document.getElementById('categoryBadge').textContent = result.summary.category;
+
+                const keywordsList = document.getElementById('keywordsList');
+                keywordsList.innerHTML = result.summary.keywords
+                    .map(keyword => `<span class="keyword-tag">${keyword}</span>`)
+                    .join('');
+
+                document.getElementById('metaFilename').textContent = result.fileName;
+                document.getElementById('metaFilesize').textContent = result.fileSize;
+                document.getElementById('metaPages').textContent = `${result.totalPages}페이지`;
+                document.getElementById('metaWordcount').textContent = `약 ${result.summary.wordCount || 0}단어`;
+            },
+
+            saveToHistory(result) {
+                try {
+                    let history = JSON.parse(localStorage.getItem('pdf_summarizer_history') || '[]');
+
+                    history.unshift({
+                        fileName: result.fileName,
+                        fileSize: result.fileSize,
+                        totalPages: result.totalPages,
+                        summary: result.summary.summary,
+                        keywords: result.summary.keywords,
+                        category: result.summary.category,
+                        timestamp: new Date().toISOString()
+                    });
+
+                    if (history.length > 10) {
+                        history = history.slice(0, 10);
+                    }
+
+                    localStorage.setItem('pdf_summarizer_history', JSON.stringify(history));
+                    this.loadHistory();
+                } catch (error) {
+                    console.error('Failed to save history:', error);
+                }
+            },
+
+            loadHistory() {
+                try {
+                    const history = JSON.parse(localStorage.getItem('pdf_summarizer_history') || '[]');
+                    const historyList = document.getElementById('historyList');
+                    const clearBtn = document.getElementById('clearHistoryBtn');
+
+                    if (history.length === 0) {
+                        historyList.innerHTML = '<div class="empty-history">아직 요약한 문서가 없습니다</div>';
+                        clearBtn.style.display = 'none';
+                        return;
+                    }
+
+                    clearBtn.style.display = 'block';
+
+                    historyList.innerHTML = history.map((item, index) => {
+                        const date = new Date(item.timestamp);
+                        const dateStr = date.toLocaleDateString('ko-KR', {
+                            month: 'short',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        });
+
+                        return `
+                            <div class="history-item">
+                                <div class="history-item-header">
+                                    <div class="history-filename">${item.fileName}</div>
+                                    <div class="history-date">${dateStr}</div>
+                                </div>
+                                <div class="history-summary">${item.summary}</div>
+                                <div class="history-keywords">
+                                    ${item.keywords.map(k => `<span class="history-keyword">${k}</span>`).join('')}
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                } catch (error) {
+                    console.error('Failed to load history:', error);
+                }
+            },
+
+            clearHistory() {
+                if (confirm('모든 요약 히스토리를 삭제하시겠습니까?')) {
+                    localStorage.removeItem('pdf_summarizer_history');
+                    this.loadHistory();
+                }
+            },
+
+            resetUpload() {
+                document.getElementById('uploadSection').style.display = 'block';
+                document.getElementById('progressSection').classList.remove('active');
+                document.getElementById('resultSection').classList.remove('active');
+                document.getElementById('fileInfo').classList.remove('active');
+                document.getElementById('fileInput').value = '';
+
+                this.pdfHandler.clear();
+                this.currentResult = null;
+
+                [1, 2, 3].forEach(i => {
+                    document.getElementById(`step${i}`).className = 'progress-step';
+                });
+                document.getElementById('progressBar').style.width = '0%';
+            },
+
+            openSettingsModal() {
+                const modal = document.getElementById('settingsModal');
+                const apiKeyInput = document.getElementById('apiKeyInput');
+
+                const storedKey = APIClient.getStoredApiKey();
+                if (storedKey) {
+                    apiKeyInput.value = storedKey;
+                }
+
+                modal.classList.add('active');
+            },
+
+            closeSettingsModal() {
+                document.getElementById('settingsModal').classList.remove('active');
+            },
+
+            saveApiKey() {
+                const apiKeyInput = document.getElementById('apiKeyInput');
+                const apiKey = apiKeyInput.value.trim();
+
+                if (!apiKey) {
+                    alert('API 키를 입력해주세요.');
+                    return;
+                }
+
+                APIClient.storeApiKey(apiKey);
+                alert('API 키가 저장되었습니다.');
+                this.closeSettingsModal();
+            },
+
+            checkApiKey() {
+                const storedKey = APIClient.getStoredApiKey();
+                if (!storedKey) {
+                    const defaultKey = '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';
+                    APIClient.storeApiKey(defaultKey);
+                }
+            },
+
+            showError(message) {
+                const errorMessage = document.getElementById('errorMessage');
+                errorMessage.textContent = message;
+                errorMessage.classList.add('active');
+                setTimeout(() => {
+                    errorMessage.classList.remove('active');
+                }, 5000);
+            },
+
+            hideError() {
+                document.getElementById('errorMessage').classList.remove('active');
+            },
+
+            sleep(ms) {
+                return new Promise(resolve => setTimeout(resolve, ms));
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+            App.init();
+        });
+    </script>
+</body>
+</html>
